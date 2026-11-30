@@ -1,0 +1,12 @@
+{
+  "name": "the-archive",
+  "version": "1.0.0",
+  "description": "CS 4361 Computer Graphics final project: walk through a database as a room of glowing file cabinets (Three.js).",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/query.test.mjs"
+  },
+  "license": "MIT"
+}

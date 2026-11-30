@@ -1,0 +1,244 @@
+{
+  "name": "Sample E-commerce Store",
+  "description": "A small online store: customers place orders for products that ship from warehouses.",
+  "tables": [
+    {
+      "name": "customers",
+      "description": "People with an account in the store.",
+      "rowCount": 48210,
+      "position": [-12, 6],
+      "primaryKey": ["customer_id"],
+      "columns": [
+        { "name": "customer_id", "type": "BIGINT" },
+        { "name": "email", "type": "VARCHAR(255)" },
+        { "name": "full_name", "type": "VARCHAR(120)" },
+        { "name": "phone", "type": "VARCHAR(32)" },
+        { "name": "created_at", "type": "TIMESTAMP" },
+        { "name": "loyalty_tier", "type": "VARCHAR(16)" }
+      ],
+      "indexes": [
+        { "name": "customers_pkey", "columns": ["customer_id"], "unique": true },
+        { "name": "customers_email_key", "columns": ["email"], "unique": true }
+      ]
+    },
+    {
+      "name": "addresses",
+      "description": "Shipping and billing addresses saved by customers.",
+      "rowCount": 61874,
+      "position": [-4, 6],
+      "primaryKey": ["address_id"],
+      "columns": [
+        { "name": "address_id", "type": "BIGINT" },
+        { "name": "customer_id", "type": "BIGINT" },
+        { "name": "line1", "type": "VARCHAR(200)" },
+        { "name": "city", "type": "VARCHAR(80)" },
+        { "name": "state", "type": "CHAR(2)" },
+        { "name": "postal_code", "type": "VARCHAR(10)" },
+        { "name": "is_default", "type": "BOOLEAN" }
+      ],
+      "indexes": [
+        { "name": "addresses_pkey", "columns": ["address_id"], "unique": true },
+        { "name": "addresses_customer_idx", "columns": ["customer_id"], "unique": false }
+      ]
+    },
+    {
+      "name": "reviews",
+      "description": "Star ratings and comments customers leave on products.",
+      "rowCount": 91337,
+      "position": [4, 6],
+      "primaryKey": ["review_id"],
+      "columns": [
+        { "name": "review_id", "type": "BIGINT" },
+        { "name": "product_id", "type": "BIGINT" },
+        { "name": "customer_id", "type": "BIGINT" },
+        { "name": "rating", "type": "SMALLINT" },
+        { "name": "body", "type": "TEXT" },
+        { "name": "created_at", "type": "TIMESTAMP" }
+      ],
+      "indexes": [
+        { "name": "reviews_pkey", "columns": ["review_id"], "unique": true },
+        { "name": "reviews_product_idx", "columns": ["product_id", "created_at"], "unique": false }
+      ]
+    },
+    {
+      "name": "categories",
+      "description": "Product category tree (a category can have a parent category).",
+      "rowCount": 64,
+      "position": [12, 6],
+      "primaryKey": ["category_id"],
+      "columns": [
+        { "name": "category_id", "type": "INT" },
+        { "name": "parent_id", "type": "INT" },
+        { "name": "name", "type": "VARCHAR(80)" },
+        { "name": "slug", "type": "VARCHAR(80)" }
+      ],
+      "indexes": [
+        { "name": "categories_pkey", "columns": ["category_id"], "unique": true },
+        { "name": "categories_slug_key", "columns": ["slug"], "unique": true }
+      ]
+    },
+    {
+      "name": "payments",
+      "description": "Card and wallet payments captured for orders.",
+      "rowCount": 219007,
+      "position": [-12, -2],
+      "primaryKey": ["payment_id"],
+      "columns": [
+        { "name": "payment_id", "type": "BIGINT" },
+        { "name": "order_id", "type": "BIGINT" },
+        { "name": "method", "type": "VARCHAR(20)" },
+        { "name": "amount", "type": "NUMERIC(10,2)" },
+        { "name": "status", "type": "VARCHAR(16)" },
+        { "name": "captured_at", "type": "TIMESTAMP" }
+      ],
+      "indexes": [
+        { "name": "payments_pkey", "columns": ["payment_id"], "unique": true },
+        { "name": "payments_order_idx", "columns": ["order_id"], "unique": false }
+      ]
+    },
+    {
+      "name": "orders",
+      "description": "One row per checkout.",
+      "rowCount": 212540,
+      "position": [-4, -2],
+      "primaryKey": ["order_id"],
+      "columns": [
+        { "name": "order_id", "type": "BIGINT" },
+        { "name": "customer_id", "type": "BIGINT" },
+        { "name": "shipping_address_id", "type": "BIGINT" },
+        { "name": "status", "type": "VARCHAR(16)" },
+        { "name": "total", "type": "NUMERIC(10,2)" },
+        { "name": "placed_at", "type": "TIMESTAMP" }
+      ],
+      "indexes": [
+        { "name": "orders_pkey", "columns": ["order_id"], "unique": true },
+        { "name": "orders_customer_idx", "columns": ["customer_id", "placed_at"], "unique": false },
+        { "name": "orders_status_idx", "columns": ["status"], "unique": false }
+      ]
+    },
+    {
+      "name": "products",
+      "description": "Everything the store sells.",
+      "rowCount": 8420,
+      "position": [4, -2],
+      "primaryKey": ["product_id"],
+      "columns": [
+        { "name": "product_id", "type": "BIGINT" },
+        { "name": "sku", "type": "VARCHAR(32)" },
+        { "name": "name", "type": "VARCHAR(200)" },
+        { "name": "category_id", "type": "INT" },
+        { "name": "supplier_id", "type": "INT" },
+        { "name": "price", "type": "NUMERIC(10,2)" },
+        { "name": "active", "type": "BOOLEAN" }
+      ],
+      "indexes": [
+        { "name": "products_pkey", "columns": ["product_id"], "unique": true },
+        { "name": "products_sku_key", "columns": ["sku"], "unique": true },
+        { "name": "products_category_idx", "columns": ["category_id"], "unique": false }
+      ]
+    },
+    {
+      "name": "suppliers",
+      "description": "Companies the store buys stock from.",
+      "rowCount": 312,
+      "position": [12, -2],
+      "primaryKey": ["supplier_id"],
+      "columns": [
+        { "name": "supplier_id", "type": "INT" },
+        { "name": "name", "type": "VARCHAR(120)" },
+        { "name": "country", "type": "CHAR(2)" },
+        { "name": "contact_email", "type": "VARCHAR(255)" }
+      ],
+      "indexes": [
+        { "name": "suppliers_pkey", "columns": ["supplier_id"], "unique": true }
+      ]
+    },
+    {
+      "name": "shipments",
+      "description": "Packages sent out for orders.",
+      "rowCount": 205118,
+      "position": [-12, -10],
+      "primaryKey": ["shipment_id"],
+      "columns": [
+        { "name": "shipment_id", "type": "BIGINT" },
+        { "name": "order_id", "type": "BIGINT" },
+        { "name": "warehouse_id", "type": "INT" },
+        { "name": "carrier", "type": "VARCHAR(40)" },
+        { "name": "tracking_no", "type": "VARCHAR(64)" },
+        { "name": "shipped_at", "type": "TIMESTAMP" },
+        { "name": "delivered_at", "type": "TIMESTAMP" }
+      ],
+      "indexes": [
+        { "name": "shipments_pkey", "columns": ["shipment_id"], "unique": true },
+        { "name": "shipments_order_idx", "columns": ["order_id"], "unique": false }
+      ]
+    },
+    {
+      "name": "order_items",
+      "description": "Line items: which products, and how many, are in each order.",
+      "rowCount": 638902,
+      "position": [-4, -10],
+      "primaryKey": ["order_id", "line_no"],
+      "columns": [
+        { "name": "order_id", "type": "BIGINT" },
+        { "name": "line_no", "type": "SMALLINT" },
+        { "name": "product_id", "type": "BIGINT" },
+        { "name": "quantity", "type": "INT" },
+        { "name": "unit_price", "type": "NUMERIC(10,2)" }
+      ],
+      "indexes": [
+        { "name": "order_items_pkey", "columns": ["order_id", "line_no"], "unique": true },
+        { "name": "order_items_product_idx", "columns": ["product_id"], "unique": false }
+      ]
+    },
+    {
+      "name": "inventory",
+      "description": "How many units of each product sit in each warehouse.",
+      "rowCount": 25260,
+      "position": [4, -10],
+      "primaryKey": ["product_id", "warehouse_id"],
+      "columns": [
+        { "name": "product_id", "type": "BIGINT" },
+        { "name": "warehouse_id", "type": "INT" },
+        { "name": "quantity", "type": "INT" },
+        { "name": "updated_at", "type": "TIMESTAMP" }
+      ],
+      "indexes": [
+        { "name": "inventory_pkey", "columns": ["product_id", "warehouse_id"], "unique": true }
+      ]
+    },
+    {
+      "name": "warehouses",
+      "description": "Physical fulfilment centres.",
+      "rowCount": 9,
+      "position": [12, -10],
+      "primaryKey": ["warehouse_id"],
+      "columns": [
+        { "name": "warehouse_id", "type": "INT" },
+        { "name": "name", "type": "VARCHAR(80)" },
+        { "name": "city", "type": "VARCHAR(80)" },
+        { "name": "state", "type": "CHAR(2)" }
+      ],
+      "indexes": [
+        { "name": "warehouses_pkey", "columns": ["warehouse_id"], "unique": true }
+      ]
+    }
+  ],
+  "foreignKeys": [
+    { "from": { "table": "addresses", "column": "customer_id" }, "to": { "table": "customers", "column": "customer_id" } },
+    { "from": { "table": "orders", "column": "customer_id" }, "to": { "table": "customers", "column": "customer_id" } },
+    { "from": { "table": "orders", "column": "shipping_address_id" }, "to": { "table": "addresses", "column": "address_id" } },
+    { "from": { "table": "order_items", "column": "order_id" }, "to": { "table": "orders", "column": "order_id" } },
+    { "from": { "table": "order_items", "column": "product_id" }, "to": { "table": "products", "column": "product_id" } },
+    { "from": { "table": "products", "column": "category_id" }, "to": { "table": "categories", "column": "category_id" } },
+    { "from": { "table": "categories", "column": "parent_id" }, "to": { "table": "categories", "column": "category_id" } },
+    { "from": { "table": "products", "column": "supplier_id" }, "to": { "table": "suppliers", "column": "supplier_id" } },
+    { "from": { "table": "inventory", "column": "product_id" }, "to": { "table": "products", "column": "product_id" } },
+    { "from": { "table": "inventory", "column": "warehouse_id" }, "to": { "table": "warehouses", "column": "warehouse_id" } },
+    { "from": { "table": "payments", "column": "order_id" }, "to": { "table": "orders", "column": "order_id" } },
+    { "from": { "table": "shipments", "column": "order_id" }, "to": { "table": "orders", "column": "order_id" } },
+    { "from": { "table": "shipments", "column": "warehouse_id" }, "to": { "table": "warehouses", "column": "warehouse_id" } },
+    { "from": { "table": "reviews", "column": "product_id" }, "to": { "table": "products", "column": "product_id" } },
+    { "from": { "table": "reviews", "column": "customer_id" }, "to": { "table": "customers", "column": "customer_id" } }
+  ]
+}

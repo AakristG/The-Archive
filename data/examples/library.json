@@ -1,0 +1,49 @@
+{
+  "schema": {
+    "name": "Campus Library (custom example)",
+    "description": "A second dataset with no hand-placed positions, so the auto grid layout is used. Load it with the Load JSON button.",
+    "tables": [
+      { "name": "members", "rowCount": 18500, "primaryKey": ["member_id"],
+        "columns": [{ "name": "member_id", "type": "INT" }, { "name": "name", "type": "VARCHAR(100)" }, { "name": "email", "type": "VARCHAR(200)" }, { "name": "joined_on", "type": "DATE" }],
+        "indexes": [{ "name": "members_pkey", "columns": ["member_id"], "unique": true }] },
+      { "name": "books", "rowCount": 240000, "primaryKey": ["book_id"],
+        "columns": [{ "name": "book_id", "type": "INT" }, { "name": "isbn", "type": "CHAR(13)" }, { "name": "title", "type": "VARCHAR(300)" }, { "name": "author_id", "type": "INT" }, { "name": "branch_id", "type": "INT" }],
+        "indexes": [{ "name": "books_pkey", "columns": ["book_id"], "unique": true }, { "name": "books_isbn_idx", "columns": ["isbn"] }] },
+      { "name": "authors", "rowCount": 51000, "primaryKey": ["author_id"],
+        "columns": [{ "name": "author_id", "type": "INT" }, { "name": "name", "type": "VARCHAR(200)" }],
+        "indexes": [{ "name": "authors_pkey", "columns": ["author_id"], "unique": true }] },
+      { "name": "loans", "rowCount": 1200000, "primaryKey": ["loan_id"],
+        "columns": [{ "name": "loan_id", "type": "BIGINT" }, { "name": "book_id", "type": "INT" }, { "name": "member_id", "type": "INT" }, { "name": "due_on", "type": "DATE" }, { "name": "returned_on", "type": "DATE" }],
+        "indexes": [{ "name": "loans_pkey", "columns": ["loan_id"], "unique": true }, { "name": "loans_member_idx", "columns": ["member_id", "due_on"] }] },
+      { "name": "branches", "rowCount": 6, "primaryKey": ["branch_id"],
+        "columns": [{ "name": "branch_id", "type": "INT" }, { "name": "name", "type": "VARCHAR(80)" }],
+        "indexes": [{ "name": "branches_pkey", "columns": ["branch_id"], "unique": true }] },
+      { "name": "holds", "rowCount": 3400, "primaryKey": ["hold_id"],
+        "columns": [{ "name": "hold_id", "type": "INT" }, { "name": "book_id", "type": "INT" }, { "name": "member_id", "type": "INT" }, { "name": "placed_at", "type": "TIMESTAMP" }],
+        "indexes": [{ "name": "holds_pkey", "columns": ["hold_id"], "unique": true }] }
+    ],
+    "foreignKeys": [
+      { "from": { "table": "books", "column": "author_id" }, "to": { "table": "authors", "column": "author_id" } },
+      { "from": { "table": "books", "column": "branch_id" }, "to": { "table": "branches", "column": "branch_id" } },
+      { "from": { "table": "loans", "column": "book_id" }, "to": { "table": "books", "column": "book_id" } },
+      { "from": { "table": "loans", "column": "member_id" }, "to": { "table": "members", "column": "member_id" } },
+      { "from": { "table": "holds", "column": "book_id" }, "to": { "table": "books", "column": "book_id" } },
+      { "from": { "table": "holds", "column": "member_id" }, "to": { "table": "members", "column": "member_id" } }
+    ]
+  },
+  "queryLog": {
+    "presets": [
+      { "label": "Overdue loans with member names", "sql": "SELECT m.name, b.title, l.due_on\nFROM loans l\nJOIN members m ON m.member_id = l.member_id\nJOIN books b ON b.book_id = l.book_id\nWHERE l.returned_on IS NULL AND l.due_on < CURRENT_DATE;" },
+      { "label": "Books by an author", "sql": "SELECT b.title\nFROM authors a\nJOIN books b ON b.author_id = a.author_id\nWHERE a.name = 'Octavia Butler';" }
+    ],
+    "queries": [
+      { "sql": "SELECT * FROM books WHERE isbn = $1", "calls": 90000 },
+      { "sql": "SELECT * FROM loans WHERE member_id = $1 AND returned_on IS NULL", "calls": 52000 },
+      { "sql": "INSERT INTO loans (book_id, member_id, due_on) VALUES ($1, $2, $3)", "calls": 30000 },
+      { "sql": "SELECT b.title FROM books b JOIN authors a ON a.author_id = b.author_id WHERE a.name ILIKE $1", "calls": 21000 },
+      { "sql": "SELECT * FROM members WHERE email = $1", "calls": 15000 },
+      { "sql": "SELECT * FROM holds WHERE book_id = $1", "calls": 4000 },
+      { "sql": "SELECT * FROM branches", "calls": 300 }
+    ]
+  }
+}

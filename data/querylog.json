@@ -1,0 +1,59 @@
+{
+  "description": "Sample query log. 'calls' is how many times each statement ran in the sampling window (same idea as pg_stat_statements.calls). Glow intensity per table is derived from these counts.",
+  "presets": [
+    {
+      "label": "Look up a customer (SELECT)",
+      "sql": "SELECT customer_id, full_name, loyalty_tier\nFROM customers\nWHERE email = 'ana@example.com';"
+    },
+    {
+      "label": "A customer's orders (JOIN)",
+      "sql": "SELECT c.full_name, o.order_id, o.total\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nWHERE c.customer_id = 1042;"
+    },
+    {
+      "label": "What's in an order (3 stops)",
+      "sql": "SELECT o.order_id, p.name, oi.quantity\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.product_id = oi.product_id\nWHERE o.order_id = 99812;"
+    },
+    {
+      "label": "Stock by warehouse",
+      "sql": "SELECT w.name, p.sku, i.quantity\nFROM products p\nJOIN inventory i ON i.product_id = p.product_id\nJOIN warehouses w ON w.warehouse_id = i.warehouse_id\nWHERE p.sku = 'SKU-1188';"
+    },
+    {
+      "label": "Undelivered shipments",
+      "sql": "SELECT s.tracking_no, s.carrier, o.order_id\nFROM shipments s\nJOIN orders o ON o.order_id = s.order_id\nWHERE s.delivered_at IS NULL;"
+    },
+    {
+      "label": "Who reviewed a product",
+      "sql": "SELECT p.name, r.rating, c.full_name\nFROM products p\nJOIN reviews r ON r.product_id = p.product_id\nJOIN customers c ON c.customer_id = r.customer_id\nWHERE p.product_id = 311;"
+    },
+    {
+      "label": "The full journey (5 stops)",
+      "sql": "SELECT c.full_name, o.order_id, p.name, cat.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.product_id = oi.product_id\nJOIN categories cat ON cat.category_id = p.category_id\nWHERE c.customer_id = 1042;"
+    }
+  ],
+  "queries": [
+    { "sql": "SELECT * FROM products WHERE product_id = $1", "calls": 184220 },
+    { "sql": "SELECT * FROM order_items WHERE order_id = $1", "calls": 96410 },
+    { "sql": "SELECT * FROM orders WHERE customer_id = $1 ORDER BY placed_at DESC LIMIT $2", "calls": 71230 },
+    { "sql": "SELECT p.* FROM products p JOIN categories c ON c.category_id = p.category_id WHERE c.slug = $1", "calls": 64800 },
+    { "sql": "SELECT quantity FROM inventory WHERE product_id = $1", "calls": 58120 },
+    { "sql": "SELECT * FROM customers WHERE email = $1", "calls": 41005 },
+    { "sql": "SELECT r.rating, r.body FROM reviews r WHERE r.product_id = $1 ORDER BY created_at DESC LIMIT $2", "calls": 38760 },
+    { "sql": "INSERT INTO orders (customer_id, shipping_address_id, status, total) VALUES ($1, $2, $3, $4)", "calls": 21250 },
+    { "sql": "INSERT INTO order_items (order_id, line_no, product_id, quantity, unit_price) VALUES ($1, $2, $3, $4, $5)", "calls": 63890 },
+    { "sql": "UPDATE inventory SET quantity = quantity - $1 WHERE product_id = $2 AND warehouse_id = $3", "calls": 63890 },
+    { "sql": "INSERT INTO payments (order_id, method, amount, status) VALUES ($1, $2, $3, $4)", "calls": 21900 },
+    { "sql": "SELECT * FROM addresses WHERE customer_id = $1", "calls": 19400 },
+    { "sql": "SELECT o.order_id, o.total FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE c.customer_id = $1", "calls": 15320 },
+    { "sql": "SELECT s.tracking_no FROM shipments s WHERE s.order_id = $1", "calls": 12440 },
+    { "sql": "UPDATE shipments SET delivered_at = now() WHERE shipment_id = $1", "calls": 9870 },
+    { "sql": "INSERT INTO shipments (order_id, warehouse_id, carrier) VALUES ($1, $2, $3)", "calls": 20510 },
+    { "sql": "SELECT * FROM payments WHERE order_id = $1", "calls": 8030 },
+    { "sql": "INSERT INTO reviews (product_id, customer_id, rating, body) VALUES ($1, $2, $3, $4)", "calls": 2210 },
+    { "sql": "SELECT * FROM categories WHERE parent_id IS NULL", "calls": 6400 },
+    { "sql": "SELECT w.name, i.quantity FROM inventory i JOIN warehouses w ON w.warehouse_id = i.warehouse_id WHERE i.product_id = $1", "calls": 4120 },
+    { "sql": "SELECT * FROM suppliers WHERE supplier_id = $1", "calls": 310 },
+    { "sql": "INSERT INTO customers (email, full_name) VALUES ($1, $2)", "calls": 1480 },
+    { "sql": "SELECT COUNT(*) FROM orders WHERE status = $1", "calls": 1200 },
+    { "sql": "SELECT * FROM warehouses", "calls": 220 }
+  ]
+}

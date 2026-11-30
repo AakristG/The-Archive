@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Archive — walk through a database</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="crosshair" aria-hidden="true"></div>
+
+  <header id="topbar" class="panel">
+    <div class="brand">
+      <h1>The Archive</h1>
+      <span id="dataset-name" class="muted">loading…</span>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Navigation mode">
+        <button id="mode-manual" class="active" title="Walk with WASD and the mouse">Manual</button>
+        <button id="mode-auto" title="The camera glides to each stop for you (T)">Auto-tour</button>
+      </div>
+      <label class="toggle" title="Glow post-processing (turn off on slow machines)"><input id="bloom-toggle" type="checkbox" checked /> Bloom</label>
+      <label class="btn" title="Load your own schema.json and/or querylog.json">Load JSON<input id="file-input" type="file" accept=".json,application/json" multiple hidden /></label>
+      <button id="help-btn" class="btn" title="Controls (H)">?</button>
+    </div>
+  </header>
+
+  <section id="console" class="panel">
+    <div class="console-head">
+      <span class="title">Query console</span>
+      <select id="presets" aria-label="Preset queries"><option value="">Presets…</option></select>
+    </div>
+    <textarea id="sql" spellcheck="false" rows="5" aria-label="SQL query">SELECT c.full_name, o.order_id, o.total
+FROM customers c
+JOIN orders o ON o.customer_id = c.customer_id
+WHERE c.customer_id = 1042;</textarea>
+    <div class="console-actions">
+      <button id="run" class="primary" title="Ctrl/Cmd + Enter">Run ▶</button>
+      <button id="skip" title="Skip to the next stop (N)">Next stop</button>
+      <button id="reset" title="Clear the playback (R)">Reset</button>
+      <span id="status" class="muted"></span>
+    </div>
+    <ol id="stops"></ol>
+    <div id="message" role="status"></div>
+  </section>
+
+  <aside id="inspect" class="panel hidden" aria-live="polite">
+    <button id="inspect-close" class="close" aria-label="Close">×</button>
+    <div id="inspect-body"></div>
+  </aside>
+
+  <div id="mapbox" class="panel">
+    <canvas id="minimap" width="220" height="180"></canvas>
+    <div class="map-foot"><span id="fps">– fps</span><span id="target-name"></span></div>
+  </div>
+
+  <div id="start-overlay" class="hidden">
+    <div class="card">
+      <h2>Click to walk</h2>
+      <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · mouse looks · <kbd>Shift</kbd> runs · <kbd>Esc</kbd> frees the mouse</p>
+      <p class="muted">Click a cabinet to inspect it. Run a query and follow the glowing path on the floor.</p>
+    </div>
+  </div>
+
+  <div id="help" class="panel hidden">
+    <button class="close" id="help-close" aria-label="Close">×</button>
+    <h2>Controls</h2>
+    <table>
+      <tr><td><kbd>W A S D</kbd> / arrows</td><td>Walk (manual mode)</td></tr>
+      <tr><td>Mouse</td><td>Look around (click the room first)</td></tr>
+      <tr><td><kbd>Shift</kbd></td><td>Run</td></tr>
+      <tr><td>Click a cabinet</td><td>Inspect columns, row count, indexes</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Release the mouse</td></tr>
+      <tr><td><kbd>/</kbd></td><td>Jump to the query console</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Run the query</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Toggle Manual / Auto-tour</td></tr>
+      <tr><td><kbd>N</kbd></td><td>Next stop</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Reset playback</td></tr>
+      <tr><td><kbd>H</kbd></td><td>This help</td></tr>
+    </table>
+    <h2>What you're seeing</h2>
+    <table>
+      <tr><td>Cabinet</td><td>One per table, label shows its name</td></tr>
+      <tr><td>Height / drawers</td><td>Row count (log scale)</td></tr>
+      <tr><td>Blue glow &amp; pulse</td><td>How often queries touch the table</td></tr>
+      <tr><td>Cable</td><td>A foreign key between two tables</td></tr>
+      <tr><td>Amber</td><td>Current stop of the running query</td></tr>
+      <tr><td>Green</td><td>Stops already visited</td></tr>
+    </table>
+  </div>
+
+  <div id="fatal" class="hidden"></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
