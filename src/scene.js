@@ -49,6 +49,8 @@ export function createStage(container) {
       const h = container.clientHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      stage.shared.uPixelRatio.value = renderer.getPixelRatio();
       renderer.setSize(w, h);
       composer.setSize(w, h);
     },
@@ -104,7 +106,8 @@ export function buildRoom(stage, bounds) {
 
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x0f1218, roughness: 0.95, side: THREE.BackSide });
   const shell = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), wallMat);
-  shell.position.set(cx, H / 2 + 0.001, cz);
+  // Keep the shell's bottom face slightly below y = 0 so it never occludes the floor plane.
+  shell.position.set(cx, H / 2 - 0.01, cz);
   group.add(shell);
 
   // Glowing skirting strip so the room's edge is readable through the fog.
@@ -178,15 +181,26 @@ export function buildRoom(stage, bounds) {
 }
 
 export function disposeObject(root) {
+  const geos = new Set();
+  const mats = new Set();
+  const texs = new Set();
   root.traverse((o) => {
-    if (o.geometry) o.geometry.dispose();
+    if (o.geometry) geos.add(o.geometry);
     if (o.material) {
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of mats) {
-        if (m.map) m.map.dispose();
-        m.dispose();
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of list) {
+        mats.add(m);
+        if (m.map) texs.add(m.map);
+        if (m.uniforms) {
+          for (const u of Object.values(m.uniforms)) {
+            if (u && u.value && u.value.isTexture) texs.add(u.value);
+          }
+        }
       }
     }
   });
+  for (const t of texs) t.dispose();
+  for (const m of mats) m.dispose();
+  for (const g of geos) g.dispose();
   if (root.parent) root.parent.remove(root);
 }

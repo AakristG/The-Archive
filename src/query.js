@@ -27,12 +27,17 @@ export function parseQuery(sql, model) {
   if (!raw) throw new QueryError('Type a query first.');
   let text = stripSql(raw).replace(/;\s*$/, '').replace(/\s+/g, ' ').trim();
 
+  if (/\bwith\b\s+\w+\s+as\s*\(/i.test(text)) {
+    throw new QueryError(`CTEs (WITH …) aren't part of the playback grammar. ${GRAMMAR_HINT}`);
+  }
   if (!/^select\b/i.test(text)) {
     const verb = (text.match(/^\w+/) || ['?'])[0].toUpperCase();
     throw new QueryError(`Only SELECT queries can be played back (got ${verb}). ${GRAMMAR_HINT}`);
   }
   if (/\(\s*select\b/i.test(text)) throw new QueryError(`Subqueries aren't part of the playback grammar. ${GRAMMAR_HINT}`);
-  if (/\bwith\b\s+\w+\s+as\s*\(/i.test(text)) throw new QueryError(`CTEs (WITH …) aren't part of the playback grammar. ${GRAMMAR_HINT}`);
+  if (/\b(union|intersect|except)\b/i.test(text)) {
+    throw new QueryError(`Set operations (UNION / INTERSECT / EXCEPT) aren't part of the playback grammar. ${GRAMMAR_HINT}`);
+  }
 
   const fromMatch = /\bfrom\b/i.exec(text);
   if (!fromMatch) throw new QueryError(`Missing FROM clause. ${GRAMMAR_HINT}`);
@@ -79,7 +84,7 @@ export function parseQuery(sql, model) {
     let fromTable = null;
     if (m[3]) {
       // ON a.x = b.y [AND ...]
-      const eq = /([\w"`]+)\.([\w"`]+)\s*=\s*([\w"`]+)\.([\w"`]+)/g;
+      const eq = /([`"\[]?[\w]+[`"\]]?)\.([`"\[]?[\w]+[`"\]]?)\s*=\s*([`"\[]?[\w]+[`"\]]?)\.([`"\[]?[\w]+[`"\]]?)/g;
       let e;
       let sawEquality = false;
       while ((e = eq.exec(m[3]))) {
@@ -106,13 +111,24 @@ export function parseQuery(sql, model) {
       if (!sawEquality) warnings.push(`The ON clause for ${table} has no a.col = b.col comparison, so there's no cable to follow.`);
       else if (!edge) warnings.push(`${table} is joined on columns that aren't a declared foreign key, so there's no cable to follow.`);
     } else {
-      // USING (col), NATURAL, CROSS: look for any FK between this table and an earlier stop.
-      const using = m[4] ? m[4].split(',').map((c) => cleanName(c.trim())) : null;
+      // USING (col), NATURAL, CROSS: look for a declared FK between this table and an earlier stop.
+      const using = m[4] ? m[4].split(',').map((c) => cleanName(c.trim())).filter(Boolean) : null;
       for (let j = earlier.length - 1; j >= 0 && !edge; j--) {
-        const fk = findForeignKey(model, table, earlier[j]);
-        if (fk && (!using || using.includes(fk.fromColumn.toLowerCase()))) {
-          edge = fk;
-          fromTable = earlier[j];
+        if (using) {
+          for (const col of using) {
+            const fk = findForeignKey(model, table, earlier[j], col, col);
+            if (fk) {
+              edge = fk;
+              fromTable = earlier[j];
+              break;
+            }
+          }
+        } else {
+          const fk = findForeignKey(model, table, earlier[j]);
+          if (fk) {
+            edge = fk;
+            fromTable = earlier[j];
+          }
         }
       }
       if (!edge) warnings.push(`No foreign key links ${table} to the earlier tables, so there's no cable to follow.`);

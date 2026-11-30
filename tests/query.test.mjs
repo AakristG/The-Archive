@@ -46,6 +46,16 @@ test('helpful errors for unsupported input', () => {
   assert.throws(() => parseQuery('SELECT * FROM nope', model), /Unknown table "nope"/);
   assert.throws(() => parseQuery('SELECT * FROM orders, customers', model), /Comma-style/);
   assert.throws(() => parseQuery('SELECT * FROM orders WHERE id IN (SELECT 1)', model), /Subqueries/);
+  assert.throws(() => parseQuery('WITH t AS (SELECT 1) SELECT * FROM customers', model), /CTEs/);
+  assert.throws(() => parseQuery('SELECT * FROM customers UNION SELECT * FROM orders', model), /Set operations/);
+});
+
+test('bracketed identifiers and USING match declared FKs accurately', () => {
+  const q = parseQuery('SELECT * FROM [customers] c JOIN [orders] o ON [o].[customer_id] = [c].[customer_id]', model);
+  assert.equal(q.stops[1].edge.from, 'orders');
+  const u = parseQuery('SELECT * FROM orders JOIN shipments USING (order_id)', model);
+  assert.equal(u.stops[1].edge.from, 'shipments');
+  assert.equal(u.stops[1].edge.fromColumn, 'order_id');
 });
 
 test('keywords inside strings and comments are ignored', () => {

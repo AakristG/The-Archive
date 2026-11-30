@@ -77,7 +77,9 @@ export function buildModel(schema, log = { queries: [] }) {
       columns,
       primaryKey: [...pk],
       indexes: (t.indexes || []).map((ix) => ({ name: ix.name, columns: ix.columns || null, unique: !!ix.unique, definition: ix.definition || '' })),
-      position: Array.isArray(t.position) ? t.position.map(Number) : null,
+      position: Array.isArray(t.position) && t.position.length >= 2 && t.position.every((n) => Number.isFinite(Number(n)))
+        ? t.position.map(Number)
+        : null,
       calls: 0,
       freq: 0,
       queryCount: 0,
@@ -140,6 +142,8 @@ export function buildModel(schema, log = { queries: [] }) {
     presets: (log.presets || []).filter((p) => p && p.sql),
     minRows: Math.min(...rows),
     maxRows: Math.max(...rows),
+    rawSchema: schema,
+    rawLog: log,
   };
 }
 
@@ -157,8 +161,8 @@ export function findForeignKey(model, a, b, colA = null, colB = null) {
   return null;
 }
 
-/** Read user-chosen files: a schema file, a query-log file, or one combined {schema, queryLog} file. */
-export async function modelFromFiles(fileList, fallbackLog) {
+/** Read user-chosen files: a schema file, a query-log file, both, or one combined {schema, queryLog} file. */
+export async function modelFromFiles(fileList, fallbackLog = null, fallbackSchema = null) {
   let schema = null;
   let log = null;
   for (const file of fileList) {
@@ -174,6 +178,9 @@ export async function modelFromFiles(fileList, fallbackLog) {
     } else if (Array.isArray(json.tables)) schema = json;
     else if (Array.isArray(json.queries)) log = json;
     else throw new DataError(`${file.name} doesn't look like a schema (needs "tables") or a query log (needs "queries").`);
+  }
+  if (!schema && log && fallbackSchema) {
+    return buildModel(fallbackSchema, log);
   }
   if (!schema) throw new DataError('Pick a schema JSON file (it needs a "tables" array).');
   return buildModel(schema, log || fallbackLog || { queries: [] });

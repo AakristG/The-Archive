@@ -13,7 +13,7 @@ void main() {
   vec3 N = normalize(vNormalW);
   vec3 toCam = cameraPosition - vWorldPos;
   float dist = length(toCam);
-  vec3 V = toCam / dist;
+  vec3 V = toCam / max(dist, 0.0001);
   float key = max(dot(N, normalize(vec3(0.35, 1.0, 0.5))), 0.0);
   float lantern = max(dot(N, V), 0.0) * 1.6 / (1.0 + 0.3 * dist * dist);
   vec3 base = uBaseColor * 1.15 * (0.16 + 0.5 * key + lantern);

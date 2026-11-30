@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   cabinetVertex, cabinetFragment, drawerVertex, drawerFragment, folderVertex, folderFragment,
-  cableVertex, cableFragment, pointsVertex, pointsFragment,
+  labelVertex, labelFragment, cableVertex, cableFragment, pointsVertex, pointsFragment,
 } from './shaders.js';
 
 export const COLORS = {
@@ -87,16 +87,12 @@ function labelTexture(name, rows) {
   return tex;
 }
 
-const unitBox = new THREE.BoxGeometry(1, 1, 1);
-const unitBoxBase = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-const pickMaterial = new THREE.MeshBasicMaterial({ visible: false });
-
 function fogUniforms(extra) {
   return THREE.UniformsUtils.merge([THREE.UniformsLib.fog, extra]);
 }
 
 class Cabinet {
-  constructor(table, model, placement, shared) {
+  constructor(table, model, placement, shared, assets) {
     this.table = table;
     this.name = table.name;
     const [x, z, ry] = placement;
@@ -128,9 +124,10 @@ class Cabinet {
     });
     this.uniforms.uTime = shared.uTime;
     const bodyMat = new THREE.ShaderMaterial({ vertexShader: cabinetVertex, fragmentShader: cabinetFragment, uniforms: this.uniforms, fog: true });
-    const body = new THREE.Mesh(unitBoxBase, bodyMat);
-    body.frustumCulled = false; // real size only exists in the vertex shader
-    this.group.add(body);
+    this.body = new THREE.Mesh(assets.unitBoxBase, bodyMat);
+    this.body.frustumCulled = false; // real size only exists in the vertex shader
+    this.body.visible = false;
+    this.group.add(this.body);
 
     // Drawers: count and size follow the cabinet height (row count).
     const usable = h - LABEL_BAND - 0.12;
@@ -155,30 +152,47 @@ class Cabinet {
         uTime: shared.uTime, uSlide: slide, uGrow: this.uniforms.uGrow, uGlow: this.uniforms.uGlow,
         uActive: this.uniforms.uActive, uVisited: this.uniforms.uVisited, uDim: this.uniforms.uDim,
       });
-      const drawer = new THREE.Mesh(unitBox, new THREE.ShaderMaterial({ vertexShader: drawerVertex, fragmentShader: drawerFragment, uniforms: du, fog: true }));
+      const drawer = new THREE.Mesh(assets.unitBox, new THREE.ShaderMaterial({ vertexShader: drawerVertex, fragmentShader: drawerFragment, uniforms: du, fog: true }));
       drawer.frustumCulled = false;
+      drawer.visible = false;
 
       const rise = { value: 0 };
       const fSize = new THREE.Vector3(dSize.x * 0.62, Math.min(0.34, dSize.y * 0.8), 0.02);
       const fOffset = new THREE.Vector3(0, cy + dSize.y / 2 - fSize.y / 2 - 0.02, dOffset.z + dSize.z * 0.25);
       const fu = fogUniforms({ uSize: { value: fSize }, uOffset: { value: fOffset }, uSlideDist: { value: SLIDE_DIST }, uActiveColor: { value: COLORS.active } });
       Object.assign(fu, { uTime: shared.uTime, uSlide: slide, uRise: rise, uGrow: this.uniforms.uGrow });
-      const folder = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ vertexShader: folderVertex, fragmentShader: folderFragment, uniforms: fu, fog: true, side: THREE.DoubleSide }));
+      const folder = new THREE.Mesh(assets.unitPlane, new THREE.ShaderMaterial({ vertexShader: folderVertex, fragmentShader: folderFragment, uniforms: fu, fog: true, side: THREE.DoubleSide }));
       folder.frustumCulled = false;
       folder.visible = false;
       this.group.add(drawer, folder);
       this.drawers.push({ mesh: drawer, folder, slide, rise, slideTarget: 0 });
     }
 
-    // Label on the front band.
-    this.labelMat = new THREE.MeshBasicMaterial({ map: labelTexture(table.label || table.name, table.rowCount), fog: true });
-    this.label = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w - 0.16, 1.3), 0.3), this.labelMat);
+    // Emissive label on the front band (custom GLSL fragment shader).
+    const labelW = Math.min(w - 0.16, 1.3);
+    const labelH = 0.3;
     this.labelY = h - LABEL_BAND / 2 - 0.02;
-    this.label.position.set(0, this.labelY, CAB_DEPTH / 2 + 0.006);
+    const lu = fogUniforms({
+      uMap: { value: labelTexture(table.label || table.name, table.rowCount) },
+      uSize: { value: new THREE.Vector2(labelW, labelH) },
+      uOffset: { value: new THREE.Vector3(0, this.labelY, CAB_DEPTH / 2 + 0.006) },
+      uGlowColor: { value: COLORS.glow },
+      uActiveColor: { value: COLORS.active },
+      uVisitedColor: { value: COLORS.visited },
+    });
+    Object.assign(lu, {
+      uTime: shared.uTime, uGrow: this.uniforms.uGrow, uGlow: this.uniforms.uGlow,
+      uActive: this.uniforms.uActive, uVisited: this.uniforms.uVisited,
+      uDim: this.uniforms.uDim, uHover: this.uniforms.uHover,
+    });
+    this.labelMat = new THREE.ShaderMaterial({ vertexShader: labelVertex, fragmentShader: labelFragment, uniforms: lu, fog: true });
+    this.label = new THREE.Mesh(assets.unitPlane, this.labelMat);
+    this.label.frustumCulled = false;
+    this.label.visible = false;
     this.group.add(this.label);
 
     // Invisible proxy with the real dimensions, used for click picking.
-    this.pick = new THREE.Mesh(new THREE.BoxGeometry(w, h, CAB_DEPTH + 0.1), pickMaterial);
+    this.pick = new THREE.Mesh(new THREE.BoxGeometry(w, h, CAB_DEPTH + 0.1), assets.pickMaterial);
     this.pick.position.y = h / 2;
     this.pick.userData.cabinet = this;
     this.group.add(this.pick);
@@ -210,22 +224,22 @@ class Cabinet {
       this.grow = Math.min(1, this.grow + dt * 0.9);
       const g = 1 - Math.pow(1 - this.grow, 3);
       this.uniforms.uGrow.value = g;
-      this.label.position.y = this.labelY * g;
-      this.label.visible = g > 0.05;
+      const shown = g > 0.005;
+      this.body.visible = shown;
+      this.label.visible = g > 0.04;
+      for (const d of this.drawers) d.mesh.visible = shown;
     }
     const u = this.uniforms;
     u.uActive.value = ease(u.uActive.value, this.targets.active, dt, 5);
     u.uVisited.value = ease(u.uVisited.value, this.targets.visited, dt, 3);
     u.uDim.value = ease(u.uDim.value, this.targets.dim, dt, 3);
     u.uHover.value = ease(u.uHover.value, this.targets.hover, dt, 10);
-    const lb = 0.5 + u.uActive.value * 0.2 + u.uHover.value * 0.15 - u.uDim.value * 0.28;
-    this.labelMat.color.setScalar(lb);
     for (const d of this.drawers) {
       // Slide with a slight overshoot-free ease; the folder rises once the drawer is mostly out.
       d.slide.value = ease(d.slide.value, d.slideTarget, dt, d.slideTarget > d.slide.value ? 4 : 6);
       const riseTarget = d.slideTarget > 0.5 && d.slide.value > 0.8 ? 1 : 0;
       d.rise.value = ease(d.rise.value, riseTarget, dt, 5);
-      d.folder.visible = d.slide.value > 0.02;
+      d.folder.visible = d.mesh.visible && d.slide.value > 0.02;
     }
   }
 }
@@ -296,14 +310,14 @@ class Cable {
     this.uniforms.uDir.value = fromTable === this.from ? 1 : -1;
   }
 
-  update(dt) {
+  update(dt, visible = true) {
     const u = this.uniforms;
     u.uActive.value = ease(u.uActive.value, this.targets.active, dt, 4);
     u.uVisited.value = ease(u.uVisited.value, this.targets.visited, dt, 3);
     u.uDim.value = ease(u.uDim.value, this.targets.dim, dt, 3);
     this.plateMat.color.copy(COLORS.cable).lerp(COLORS.active, u.uActive.value).multiplyScalar(0.6 + u.uActive.value * 1.4);
     const op = u.uActive.value;
-    this.particles.visible = op > 0.02;
+    this.particles.visible = visible && op > 0.02;
     if (this.particles.visible) {
       this.particles.material.uniforms.uOpacity.value = op;
       const attr = this.particles.geometry.attributes.position;
@@ -330,9 +344,17 @@ export class Archive {
     this.pickables = [];
     this.elapsed = 0;
 
+    // Per-archive shared geometries/materials so disposing an old dataset never corrupts the next one.
+    const assets = {
+      unitBox: new THREE.BoxGeometry(1, 1, 1),
+      unitBoxBase: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+      unitPlane: new THREE.PlaneGeometry(1, 1),
+      pickMaterial: new THREE.MeshBasicMaterial({ visible: false }),
+    };
+
     const placement = layoutTables(model);
     for (const t of model.tables) {
-      const cab = new Cabinet(t, model, placement.get(t.name), stage.shared);
+      const cab = new Cabinet(t, model, placement.get(t.name), stage.shared, assets);
       this.cabinets.set(t.name, cab);
       this.group.add(cab.group);
       this.pickables.push(cab.pick);
@@ -381,7 +403,7 @@ export class Archive {
     for (const c of this.cables) {
       c.mesh.visible = cablesIn;
       for (const p of c.plates) p.visible = cablesIn;
-      c.update(dt);
+      c.update(dt, cablesIn);
     }
   }
 }

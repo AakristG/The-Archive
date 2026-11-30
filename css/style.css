@@ -91,6 +91,7 @@ select option { background: #0c1018; }
 #stops li.cable { border: 0; padding: 0 2px; color: var(--muted); }
 #stops li.current { color: #1a1206; font-weight: 700; background: var(--active); border-color: var(--active); box-shadow: 0 0 12px rgba(255, 177, 61, 0.6); }
 #stops li.visited { color: var(--visited); border-color: rgba(92, 242, 176, 0.5); }
+#stops li.visited.current { color: #071a12; font-weight: 700; background: var(--visited); border-color: var(--visited); box-shadow: 0 0 12px rgba(92, 242, 176, 0.55); }
 #stops li.cable.active { color: var(--active); }
 #message { margin-top: 8px; font-size: 12.5px; white-space: pre-line; }
 #message:empty { display: none; }

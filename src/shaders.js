@@ -10,6 +10,8 @@
 //   drawer    vertex: slide-out displacement along the cabinet's forward axis
 //             fragment: procedural handle + card slot, seams glow when open
 //   folder    vertex: rides the drawer and rises out of it on arrival; fragment: glowing manila folder
+//   label     vertex: stays attached to the cabinet top during grow-in
+//             fragment: emissive table name card with state-driven glow and fog
 //   cable     fragment: pulse travelling along the FK cable using a time uniform, on during a JOIN
 //   path      fragment: animated chevrons scrolling toward the next stop
 //   points    sprites for dust motes and the "row particles" that run along an active cable
@@ -42,11 +44,12 @@ const [
   cabinetVertex, cabinetFragment,
   drawerVertex, drawerFragment,
   folderVertex, folderFragment,
+  labelVertex, labelFragment,
   cableVertex, cableFragment,
   pathVertex, pathFragment,
   pointsVertex, pointsFragment,
 ] = await Promise.all(
-  ['cabinet', 'drawer', 'folder', 'cable', 'path', 'points']
+  ['cabinet', 'drawer', 'folder', 'label', 'cable', 'path', 'points']
     .flatMap((name) => [`${name}.vert.glsl`, `${name}.frag.glsl`])
     .map((file) => load(file)),
 );
@@ -55,6 +58,7 @@ export {
   cabinetVertex, cabinetFragment,
   drawerVertex, drawerFragment,
   folderVertex, folderFragment,
+  labelVertex, labelFragment,
   cableVertex, cableFragment,
   pathVertex, pathFragment,
   pointsVertex, pointsFragment,

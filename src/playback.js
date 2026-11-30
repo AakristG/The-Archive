@@ -46,6 +46,7 @@ export class Playback {
     this.query = parsed;
     this.stops = parsed.stops;
     this.index = -1;
+    this.state = 'idle';
     for (const c of this.archive.cabinets.values()) c.targets.dim = 1;
     for (const c of this.archive.cables) c.targets.dim = 1;
     this.emit('start');

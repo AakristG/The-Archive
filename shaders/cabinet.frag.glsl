@@ -12,7 +12,7 @@ void main() {
   vec3 N = normalize(vNormalW);
   vec3 toCam = cameraPosition - vWorldPos;
   float dist = length(toCam);
-  vec3 V = toCam / dist;
+  vec3 V = toCam / max(dist, 0.0001);
 
   // Lighting: a faint key light from above plus the visitor's "lantern" (light at the camera).
   vec3 L = normalize(vec3(0.35, 1.0, 0.5));

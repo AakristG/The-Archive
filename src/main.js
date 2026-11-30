@@ -100,11 +100,13 @@ function onPlayback(ev) {
       break;
     }
     case 'arrived':
+      tour.cancel();
       ui.renderStops(ev);
       floorPath.show(false);
       ui.message(`Arrived at ${pb.currentStop.table}: drawer ${ev.drawer + 1} slides open.${warn}`, warn ? 'warn' : 'info');
       break;
     case 'done': {
+      tour.cancel();
       ui.renderStops(ev);
       floorPath.show(false);
       const route = ev.stops.map((s) => s.table).join(' → ');
@@ -156,6 +158,8 @@ function goTo(name) {
   }
   app.freeTarget = cab;
   app.repathTimer = 0;
+  app.dismissedOverlay = true;
+  updateOverlay();
   floorPath.show(true);
   if (app.mode === 'auto') tourTo(cab, () => { app.freeTarget = null; floorPath.show(false); });
   else ui.message(`Follow the path to ${name}.`, 'info');
@@ -209,8 +213,11 @@ renderer.domElement.addEventListener('click', (e) => {
   }
   const cab = pickFromEvent(e);
   if (cab) {
+    app.dismissedOverlay = true;
+    updateOverlay();
     inspect(cab);
-    if (app.mode === 'auto') goTo(cab.name);
+    const busy = app.playback.state === 'guiding' || app.playback.state === 'arrived';
+    if (app.mode === 'auto' && !busy) goTo(cab.name);
     return;
   }
   if (app.mode === 'manual') fp.lock();
@@ -288,7 +295,8 @@ ui.el.file.addEventListener('change', async () => {
   ui.el.file.value = '';
   if (!files.length) return;
   try {
-    setModel(await modelFromFiles(files, null));
+    const curSchema = app.model ? app.model.rawSchema : null;
+    setModel(await modelFromFiles(files, null, curSchema));
     ui.message(`Loaded ${app.model.name}.`, 'info');
   } catch (e) {
     ui.message(e.message, 'error');

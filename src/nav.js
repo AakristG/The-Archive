@@ -205,8 +205,14 @@ export class FirstPerson {
     this.camera = camera;
     this.controls = new PointerLockControls(camera, dom);
     this.controls.pointerSpeed = 0.8;
+    // Keep pitch slightly away from straight up/down so horizontal forward never becomes zero.
+    this.controls.minPolarAngle = 0.08;
+    this.controls.maxPolarAngle = Math.PI - 0.08;
     this.keys = new Set();
     this.velocity = new THREE.Vector3();
+    this._dir = new THREE.Vector3();
+    this._right = new THREE.Vector3();
+    this._want = new THREE.Vector3();
     this.enabled = true;
     this.bob = 0;
     this.nav = null;
@@ -234,12 +240,12 @@ export class FirstPerson {
     const fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     const strafe = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
     const speed = k.has('ShiftLeft') || k.has('ShiftRight') ? 6.5 : 3.4;
-    const dir = new THREE.Vector3();
+    const dir = this._dir;
     cam.getWorldDirection(dir);
     dir.y = 0;
-    dir.normalize();
-    const right = new THREE.Vector3(-dir.z, 0, dir.x);
-    const want = new THREE.Vector3().addScaledVector(dir, fwd).addScaledVector(right, strafe);
+    if (dir.lengthSq() > 1e-6) dir.normalize();
+    const right = this._right.set(-dir.z, 0, dir.x);
+    const want = this._want.set(0, 0, 0).addScaledVector(dir, fwd).addScaledVector(right, strafe);
     if (want.lengthSq() > 0) want.normalize().multiplyScalar(speed);
     if (!this.enabled) want.set(0, 0, 0);
     this.velocity.lerp(want, 1 - Math.exp(-dt * 9)); // camera easing: accelerate/decelerate smoothly
@@ -258,6 +264,7 @@ export class Tour {
   constructor(camera) {
     this.camera = camera;
     this.active = false;
+    this.holdT = 0;
     this._m = new THREE.Matrix4();
     this._q = new THREE.Quaternion();
     this._look = new THREE.Vector3();
@@ -277,12 +284,14 @@ export class Tour {
     }
     this.lookAt = lookAt.clone();
     this.t = 0;
+    this.holdT = 0;
     this.onDone = onDone;
     this.active = true;
   }
 
   cancel() {
     this.active = false;
+    this.holdT = 0;
     this.onDone = null;
   }
 

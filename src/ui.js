@@ -154,7 +154,9 @@ export class UI {
     const ctx = this.ctx;
     const cv = this.el.minimap;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (cv.width !== 220 * dpr) { cv.width = 220 * dpr; cv.height = 180 * dpr; }
+    const cw = Math.round(220 * dpr);
+    const ch = Math.round(180 * dpr);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const W = 220, H = 180, pad = 8;
     const b = archive.bounds;
