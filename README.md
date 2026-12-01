@@ -8,8 +8,6 @@ A database you can walk through. Every table is a file cabinet in a dark, foggy 
 
 ## Run it
 
-The app is static (Three.js is vendored, no build step), but browsers block `fetch()` from `file://`, so serve the folder:
-
 ```sh
 npm start            # python3 -m http.server 8000
 # then open http://localhost:8000
