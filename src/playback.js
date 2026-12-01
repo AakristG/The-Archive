@@ -1,10 +1,3 @@
-// Query state machine.  idle -> guiding(stop i) -> arrived(stop i) -> guiding(stop i+1) ... -> done
-//
-//   guiding : target cabinet is active (amber), everything else dims, the floor path points to it.
-//             For a JOIN stop the FK cable from the previous table pulses and both cabinets light up.
-//   arrived : the drawer slides open and the folder glows; after a short dwell the sequence advances.
-//   done    : visited cabinets stay green and the opened drawers stay out until the next query / reset.
-
 const DWELL = 1.9;
 
 function hashString(s) {

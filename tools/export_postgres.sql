@@ -1,19 +1,4 @@
 -- Export a live PostgreSQL schema + query statistics into The Archive's JSON format.
--- (Stretch goal "live connection to a real database", done as an export so the site stays static.)
---
--- Usage (psql):
---   psql -X -A -t -v schema=public -v part=schema -f tools/export_postgres.sql -o data/schema.json   "dbname=mydb"
---   psql -X -A -t -v part=log                     -f tools/export_postgres.sql -o data/querylog.json "dbname=mydb"
---
--- Notes
---   * rowCount comes from pg_stat_user_tables.n_live_tup, an estimate kept by the statistics
---     system. That's fine for cabinet height. Run ANALYZE first on a freshly loaded database.
---   * Only the first column of a composite foreign key is exported (one cable per FK).
---   * The query log needs the pg_stat_statements extension (listed in shared_preload_libraries and
---     created with CREATE EXTENSION pg_stat_statements). Its statements are normalized ($1, $2 ...),
---     which The Archive handles.
---   * Cabinet positions aren't exported; the app lays tables out on a grid. Add "position": [x, z]
---     to tables in the JSON by hand to group them.
 
 \if :{?part}
 \else

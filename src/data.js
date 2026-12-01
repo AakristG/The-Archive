@@ -1,11 +1,4 @@
 // Data pipeline: schema JSON + query-log JSON  ->  one normalized model that drives every visual.
-//
-// Schema format (data/schema.json):
-//   { name, description?, tables: [ { name, rowCount, columns: [{name, type}], primaryKey?: [col],
-//       indexes?: [{name, columns?: [col], unique?, definition?}], position?: [x, z, rotationY?], description? } ],
-//     foreignKeys: [ { from: {table, column}, to: {table, column} } ] }
-// Query log format (data/querylog.json):
-//   { presets?: [{label, sql}], queries: [ { sql, calls } ] }
 
 export class DataError extends Error {}
 

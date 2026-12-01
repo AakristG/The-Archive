@@ -3,7 +3,7 @@
 
 uniform vec2 uSize;      // label width and height in metres
 uniform vec3 uOffset;    // label centre on the cabinet front (cabinet space)
-uniform float uGrow;     // 0..1 intro animation
+uniform float uGrow;     
 
 varying vec2 vUv;
 

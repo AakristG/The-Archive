@@ -1,7 +1,7 @@
 #include <common>
 #include <fog_pars_vertex>
 attribute float aDist;   // metres travelled along the path
-attribute float aSide;   // -1 .. 1 across the ribbon
+attribute float aSide;  
 varying float vDist;
 varying float vSide;
 void main() {

@@ -1,13 +1,3 @@
-// Query parser with a deliberately fixed grammar (see "Risks and fallbacks" in the proposal):
-//
-//   SELECT <anything> FROM <table> [[AS] alias]
-//     { [INNER | LEFT [OUTER] | RIGHT [OUTER] | FULL [OUTER] | CROSS | NATURAL] JOIN <table> [[AS] alias]
-//       [ON a.col = b.col [AND ...] | USING (col)] }
-//   [WHERE ... | GROUP BY ... | ORDER BY ... | HAVING ... | LIMIT ...] [;]
-//
-// Output: an ordered list of stops the visitor walks through, e.g. customers -> orders.
-// Each JOIN stop carries the foreign-key edge whose cable pulses on the way there.
-
 import { stripSql, findForeignKey } from './data.js';
 
 export class QueryError extends Error {}
