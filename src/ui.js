@@ -8,7 +8,7 @@ const fmt = (n) => Number(n).toLocaleString('en-US');
 export class UI {
   constructor() {
     this.el = {
-      dataset: $('dataset-name'), sql: $('sql'), presets: $('presets'), run: $('run'), skip: $('skip'), reset: $('reset'),
+      sql: $('sql'), presets: $('presets'), run: $('run'), skip: $('skip'), reset: $('reset'),
       status: $('status'), stops: $('stops'), message: $('message'), inspect: $('inspect'), inspectBody: $('inspect-body'),
       minimap: $('minimap'), fps: $('fps'), targetName: $('target-name'), manual: $('mode-manual'), auto: $('mode-auto'),
       bloom: $('bloom-toggle'), file: $('file-input'), help: $('help'), overlay: $('start-overlay'),
@@ -24,7 +24,6 @@ export class UI {
 
   setModel(model) {
     this.model = model;
-    this.el.dataset.textContent = `${model.name} · ${model.tables.length} tables · ${model.fks.filter((f) => !f.self).length} foreign keys`;
     const sel = this.el.presets;
     sel.innerHTML = '<option value="">Presets…</option>';
     model.presets.forEach((p, i) => {

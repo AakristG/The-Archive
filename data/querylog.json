@@ -10,22 +10,6 @@
       "sql": "SELECT c.full_name, o.order_id, o.total\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nWHERE c.customer_id = 1042;"
     },
     {
-      "label": "What's in an order (3 stops)",
-      "sql": "SELECT o.order_id, p.name, oi.quantity\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.product_id = oi.product_id\nWHERE o.order_id = 99812;"
-    },
-    {
-      "label": "Stock by warehouse",
-      "sql": "SELECT w.name, p.sku, i.quantity\nFROM products p\nJOIN inventory i ON i.product_id = p.product_id\nJOIN warehouses w ON w.warehouse_id = i.warehouse_id\nWHERE p.sku = 'SKU-1188';"
-    },
-    {
-      "label": "Undelivered shipments",
-      "sql": "SELECT s.tracking_no, s.carrier, o.order_id\nFROM shipments s\nJOIN orders o ON o.order_id = s.order_id\nWHERE s.delivered_at IS NULL;"
-    },
-    {
-      "label": "Who reviewed a product",
-      "sql": "SELECT p.name, r.rating, c.full_name\nFROM products p\nJOIN reviews r ON r.product_id = p.product_id\nJOIN customers c ON c.customer_id = r.customer_id\nWHERE p.product_id = 311;"
-    },
-    {
       "label": "The full journey (5 stops)",
       "sql": "SELECT c.full_name, o.order_id, p.name, cat.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p ON p.product_id = oi.product_id\nJOIN categories cat ON cat.category_id = p.category_id\nWHERE c.customer_id = 1042;"
     }

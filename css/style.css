@@ -49,7 +49,6 @@ select option { background: #0c1018; }
 }
 .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
 .brand h1 { margin: 0; font: 600 18px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: #f3e6c8; text-shadow: 0 0 12px rgba(255, 190, 110, 0.35); }
-#dataset-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
 .seg button { border: 0; border-radius: 0; background: transparent; }
@@ -158,5 +157,4 @@ kbd { font: 600 11px var(--mono); border: 1px solid var(--line); border-bottom-w
 @media (max-width: 760px) {
   #mapbox { display: none; }
   #inspect { top: auto; bottom: 12px; max-height: 45vh; }
-  .brand #dataset-name { display: none; }
 }
